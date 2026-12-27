@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catch the Coin</title>
+    <style>
+        body {
+            margin: 0;
+            background: #222;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            color: white;
+            font-family: sans-serif;
+            overflow: hidden;
+        }
+        canvas {
+            background: #111;
+            border: 2px solid #555;
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="gameCanvas" width="400" height="500"></canvas>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Game state
+    let score = 0;
+    let gameOver = false;
+
+    // Player (Basket)
+    const player = {
+        x: 175,
+        y: 450,
+        width: 50,
+        height: 20,
+        speed: 8,
+        dx: 0
+    };
+
+    // Falling item (Coin)
+    const coin = {
+        x: Math.random() * 370,
+        y: 0,
+        radius: 10,
+        speed: 4
+    };
+
+    // Handle keyboard input
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') player.dx = -player.speed;
+        if (e.key === 'ArrowRight') player.dx = player.speed;
+        if (e.key === 'r' && gameOver) resetGame();
+    });
+
+    window.addEventListener('keyup', (e) => {
+        if ((e.key === 'ArrowLeft' && player.dx < 0) || (e.key === 'ArrowRight' && player.dx > 0)) {
+            player.dx = 0;
+        }
+    });
+
+    function resetGame() {
+        score = 0;
+        coin.y = 0;
+        coin.x = Math.random() * 370;
+        coin.speed = 4;
+        gameOver = false;
+        loop();
+    }
+
+    function update() {
+        if (gameOver) return;
+
+        // Move player
+        player.x += player.dx;
+        // Wall collision
+        if (player.x < 0) player.x = 0;
+        if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+
+        // Move coin
+        coin.y += coin.speed;
+
+        // Catch coin collision check
+        if (
+            coin.y + coin.radius >= player.y &&
+            coin.x >= player.x &&
+            coin.x <= player.x + player.width
+        ) {
+            score++;
+            coin.y = 0;
+            coin.x = Math.random() * (canvas.width - 20);
+            coin.speed += 0.2; // Increase difficulty slightly
+        }
+
+        // Missed coin check (Game Over)
+        if (coin.y > canvas.height) {
+            gameOver = true;
+        }
+    }
+
+    function draw() {
+        // Clear screen
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (gameOver) {
+            ctx.fillStyle = 'white';
+            ctx.font = '24px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Game Over!', canvas.width / 2, canvas.height / 2 - 20);
+            ctx.font = '16px sans-serif';
+            ctx.fillText(`Final Score: ${score}`, canvas.width / 2, canvas.height / 2 + 10);
+            ctx.fillText("Press 'R' to Restart", canvas.width / 2, canvas.height / 2 + 40);
+            return;
+        }
+
+        // Draw player
+        ctx.fillStyle = '#00f';
+        ctx.fillRect(player.x, player.y, player.width, player.height);
+
+        // Draw coin
+        ctx.fillStyle = '#ff0';
+        ctx.beginPath();
+        ctx.arc(coin.x, coin.y, coin.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.closePath();
+
+        // Draw score
+        ctx.fillStyle = 'white';
+        ctx.font = '16px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`Score: ${score}`, 20, 30);
+    }
+
+    function loop() {
+        update();
+        draw();
+        if (!gameOver) {
+            requestAnimationFrame(loop);
+        }
+    }
+
+    loop();
+</script>
+
+</body>
+</html>
